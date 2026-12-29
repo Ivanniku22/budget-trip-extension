@@ -1,0 +1,157 @@
+:root {
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
+    --bg: #f4f7f7;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e2e8f0;
+    --green: #15803d;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    width: 340px;
+    margin: 0;
+    padding: 0 0 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+}
+
+header {
+    background: var(--teal);
+    color: #fff;
+    padding: 14px 16px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 17px;
+}
+
+header p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+section,
+details {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 10px 12px 0;
+    padding: 12px;
+}
+
+h2 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--teal-dark);
+}
+
+input,
+select {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--text);
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+}
+
+.row>* {
+    flex: 1;
+    min-width: 0;
+}
+
+button {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 8px;
+    background: var(--teal);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--teal-dark);
+}
+
+button.wide {
+    width: 100%;
+}
+
+button.secondary {
+    background: #e5e7eb;
+    color: var(--text);
+}
+
+button.secondary:hover {
+    background: #d1d5db;
+}
+
+.card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 6px;
+    background: #fafdfd;
+}
+
+.name {
+    font-weight: 600;
+}
+
+.price {
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.save {
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.tag {
+    font-size: 11px;
+    font-weight: 600;
+    background: #ccfbf1;
+    color: var(--teal-dark);
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-left: 4px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+details[open] summary {
+    margin-bottom: 8px;
+}

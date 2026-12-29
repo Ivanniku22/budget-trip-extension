@@ -1,0 +1,133 @@
+const MOCK_HOTELS = [
+  { name: "Nine Hours Shinjuku", type: "capsule", price: 28, stars: 3 },
+  { name: "Book and Bed Tokyo", type: "hostel", price: 32, stars: 3 },
+  { name: "Khaosan World Asakusa", type: "hostel", price: 22, stars: 2 },
+  { name: "First Cabin Akasaka", type: "capsule", price: 35, stars: 3 },
+  { name: "Hotel Gracery Shinjuku", type: "hotel", price: 140, stars: 4 },
+  { name: "Park Hyatt Tokyo", type: "hotel", price: 520, stars: 5 },
+];
+
+const MOCK_TRANSIT = [
+  { route: "Tokyo-Kyoto", mode: "Shinkansen", price: 95, hours: 2.3 },
+  { route: "Tokyo-Kyoto", mode: "Local trains", price: 60, hours: 8 },
+  { route: "Tokyo-Kyoto", mode: "Night bus", price: 35, hours: 8.5 },
+  { route: "Tokyo-Osaka", mode: "Shinkansen", price: 105, hours: 2.8 },
+  { route: "Tokyo-Osaka", mode: "Local trains", price: 65, hours: 9 },
+  { route: "Tokyo-Osaka", mode: "Night bus", price: 40, hours: 9 },
+];
+
+const avgHotelPrice = () => {
+  const hotels = MOCK_HOTELS.filter((h) => h.type === "hotel");
+  return hotels.reduce((s, h) => s + h.price, 0) / hotels.length;
+};
+
+const cheapest = (list) => list.reduce((a, b) => (b.price < a.price ? b : a));
+
+const transitFor = (route) => MOCK_TRANSIT.filter((t) => t.route === route);
+
+const staysFor = (pref) =>
+  MOCK_HOTELS.filter((h) => pref === "any" || h.type === pref);
+
+
+document.getElementById("go").addEventListener("click", () => {
+  const type = document.getElementById("type").value;
+  const out = document.getElementById("out");
+
+  const avgHotel = avgHotelPrice();
+
+  const results = MOCK_HOTELS.filter(
+    (h) => type === "all" || h.type === type,
+  ).sort((a, b) => a.price - b.price);
+
+  out.innerHTML =
+    results
+      .map((h) => {
+        const saved = Math.round(avgHotel - h.price);
+        const badge =
+          saved > 0
+            ? `<div class="save">Saves ~$${saved}/night vs avg hotel</div>`
+            : "";
+        return `
+      <div class="card">
+        <div class="name">${h.name} <span class="tag">${h.type}</span></div>
+        <div class="price">$${h.price}/night</div>
+        ${badge}
+      </div>`;
+      })
+      .join("") || "No matches.";
+});
+
+const tokenInput = document.getElementById("token");
+
+chrome.storage.local.get("token").then(({ token }) => {
+  if (token) tokenInput.value = token;
+});
+
+document.getElementById("save").addEventListener("click", () => {
+  chrome.storage.local.set({ token: tokenInput.value.trim() });
+  document.getElementById("out").textContent = "Token saved.";
+});
+
+document.getElementById("compare").addEventListener("click", () => {
+  const route = document.getElementById("route").value;
+  const out = document.getElementById("transit");
+
+  const options = transitFor(route);
+  const base = options.find((t) => t.mode === "Shinkansen");
+
+  out.innerHTML = options
+    .sort((a, b) => a.price - b.price)
+    .map((t) => {
+      const saved = Math.round(base.price - t.price);
+      const extra = (t.hours - base.hours).toFixed(1);
+      const note =
+        saved > 0
+          ? `<div class="save">Saves $${saved}, +${extra}h vs Shinkansen</div>`
+          : "";
+      return `
+        <div class="card">
+          <div class="name">${t.mode}</div>
+          <div class="price">$${t.price} · ${t.hours}h</div>
+          ${note}
+        </div>`;
+    })
+    .join("");
+});
+
+document.getElementById("plan").addEventListener("click", () => {
+  const nights = Number(document.getElementById("nights").value) || 1;
+  const route = document.getElementById("route").value;
+  const out = document.getElementById("plan-out");
+
+  const avgHotel = avgHotelPrice();
+  const pref = document.getElementById("staypref").value;
+  const stays = staysFor(pref);
+  if (stays.length === 0) {
+    out.textContent = "No stays of that type.";
+    return;
+  }
+  const cheapStay = cheapest(stays);
+  const options = transitFor(route);
+  const shinkansen = options.find((t) => t.mode === "Shinkansen");
+  const cheapRide = cheapest(options);
+
+  // round trip = transit x2
+  const budget = cheapStay.price * nights + cheapRide.price * 2;
+  const comfort = Math.round(avgHotel * nights + shinkansen.price * 2);
+  const saved = Math.round(comfort - budget);
+
+  out.innerHTML = `
+    <div class="card">
+      <div class="name">Budget plan <span class="tag">$${budget}</span></div>
+      <div class="price">${cheapStay.name} + ${cheapRide.mode}</div>
+    </div>
+    <div class="card">
+      <div class="name">Comfort plan <span class="tag">$${comfort}</span></div>
+      <div class="price">Avg hotel + Shinkansen</div>
+    </div>
+    ${
+      saved > 0
+        ? `<div class="save">You save ~$${saved} over ${nights} nights (round trip)</div>`
+        : `<div class="price">No savings with this choice.</div>`
+    }`;
+});
