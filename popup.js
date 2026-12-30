@@ -520,3 +520,9 @@ document.getElementById("saved-clear").addEventListener("click", () => {
 });
 
 document.getElementById("saved-nights").addEventListener("input", renderSaved);
+
+document.getElementById("clearcards").addEventListener("click", () => {
+  lastOptions = [];
+  document.getElementById("options").innerHTML = "";
+  saveState();
+});
