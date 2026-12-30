@@ -139,3 +139,21 @@ document.querySelectorAll(".tab").forEach(btn => {
     document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
   });
 });
+
+
+let pageText = "";
+
+document.getElementById("read").addEventListener("click", async () => {
+  const info = document.getElementById("page-info");
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.body.innerText,
+    });
+    pageText = result.slice(0, 15000);
+    info.textContent = `Read ${pageText.length} characters from ${new URL(tab.url).hostname}`;
+  } catch (e) {
+    info.textContent = "Can't read this page. Open a normal website tab first.";
+  }
+});
