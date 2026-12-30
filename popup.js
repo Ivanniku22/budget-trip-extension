@@ -28,7 +28,6 @@ const transitFor = (route) => MOCK_TRANSIT.filter((t) => t.route === route);
 const staysFor = (pref) =>
   MOCK_HOTELS.filter((h) => pref === "any" || h.type === pref);
 
-
 document.getElementById("go").addEventListener("click", () => {
   const type = document.getElementById("type").value;
   const out = document.getElementById("out");
@@ -132,14 +131,15 @@ document.getElementById("plan").addEventListener("click", () => {
     }`;
 });
 
-document.querySelectorAll(".tab").forEach(btn => {
+document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
+    document
+      .querySelectorAll(".tab, .panel")
+      .forEach((el) => el.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
   });
 });
-
 
 let pageText = "";
 
@@ -151,9 +151,75 @@ document.getElementById("read").addEventListener("click", async () => {
       target: { tabId: tab.id },
       func: () => document.body.innerText,
     });
-    pageText = result.slice(0, 15000);
+    pageText = result.slice(0, 8000);
     info.textContent = `Read ${pageText.length} characters from ${new URL(tab.url).hostname}`;
   } catch (e) {
     info.textContent = "Can't read this page. Open a normal website tab first.";
+  }
+});
+
+const API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const MODEL = "openai/gpt-oss-120b";
+let history = [];
+
+chrome.storage.local.get("apiKey").then(({ apiKey }) => {
+  if (apiKey) document.getElementById("apikey").value = apiKey;
+});
+document.getElementById("savekey").addEventListener("click", () => {
+  chrome.storage.local.set({
+    apiKey: document.getElementById("apikey").value.trim(),
+  });
+});
+
+function addMsg(role, text) {
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+document.getElementById("ask").addEventListener("click", async () => {
+  const qEl = document.getElementById("question");
+  const q = qEl.value.trim();
+  if (!q) return;
+
+  const { apiKey } = await chrome.storage.local.get("apiKey");
+  if (!apiKey) return addMsg("ai", "Add your API key in Settings (⚙) first.");
+  if (!pageText) return addMsg("ai", "Click 'Read this page' first.");
+
+  qEl.value = "";
+  addMsg("user", q);
+  history.push({ role: "user", content: q });
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + apiKey,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1500,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a budget travel planner for young solo travelers. Use the page content below to answer. Prefer cheaper options (capsule hotels, hostels, local trains and buses) and state the time or comfort tradeoff. Page content:\n" +
+              pageText,
+          },
+          ...history.slice(-6),
+        ],
+      }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.choices[0].message.content;
+    history.push({ role: "assistant", content: reply });
+    addMsg("ai", reply);
+  } catch (e) {
+    addMsg("ai", "Error: " + e.message);
   }
 });

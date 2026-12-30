@@ -62,13 +62,18 @@
 </section>
 
 <section class="panel" id="tab-ai">
-    <button id="read" class="wide">Read this page</button>
-    <div id="page-info"></div>
+  <button id="read" class="wide">Read this page</button>
+  <div id="page-info" class="price"></div>
+  <div id="chat"></div>
+  <input id="question" placeholder="Ask about this page..." />
+  <button id="ask" class="wide">Ask</button>
 </section>
 
 <section class="panel" id="tab-settings">
     <input id="token" placeholder="API token" />
     <button id="save" class="wide">Save token</button>
+    <input id="apikey" placeholder="Groq API key (gsk_...)" />
+    <button id="savekey" class="wide">Save key</button>
 </section>
 
 <script src="popup.js"></script>

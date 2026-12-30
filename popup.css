@@ -164,3 +164,8 @@ button.tab.active { background: var(--teal); color: #fff; }
 
 .panel { display: none; }
 .panel.active { display: block; }
+
+#chat { max-height: 180px; overflow-y: auto; margin: 8px 0; }
+.msg { padding: 6px 10px; border-radius: 8px; margin-top: 6px; white-space: pre-wrap; }
+.msg.user { background: #ccfbf1; }
+.msg.ai { background: #f1f5f9; }
