@@ -153,6 +153,7 @@ document.getElementById("read").addEventListener("click", async () => {
     });
     pageText = result.slice(0, 8000);
     info.textContent = `Read ${pageText.length} characters from ${new URL(tab.url).hostname}`;
+    saveState();
   } catch (e) {
     info.textContent = "Can't read this page. Open a normal website tab first.";
   }
@@ -171,13 +172,49 @@ document.getElementById("savekey").addEventListener("click", () => {
   });
 });
 
-function addMsg(role, text) {
+const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+function renderMarkdown(text) {
+  const esc = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  let html = "",
+    inList = false;
+  for (const line of esc.split("\n")) {
+    const bullet = line.match(/^\s*[-*•]\s+(.*)/);
+    if (bullet) {
+      if (!inList) {
+        html += "<ul>";
+        inList = true;
+      }
+      html += `<li>${inline(bullet[1])}</li>`;
+      continue;
+    }
+    if (inList) {
+      html += "</ul>";
+      inList = false;
+    }
+    const h = line.match(/^#{1,4}\s+(.*)/);
+    if (h) html += `<h4>${inline(h[1])}</h4>`;
+    else if (line.trim()) html += `<p>${inline(line)}</p>`;
+  }
+  if (inList) html += "</ul>";
+  return html;
+}
+
+function addMsg(role, text, restoring = false) {
   const chat = document.getElementById("chat");
   const div = document.createElement("div");
   div.className = "msg " + role;
-  div.textContent = text;
+  if (role === "ai") div.innerHTML = renderMarkdown(text);
+  else div.textContent = text;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+  if (!restoring) {
+    chatLog.push({ role, text });
+    saveState();
+  }
 }
 
 document.getElementById("ask").addEventListener("click", async () => {
@@ -207,7 +244,7 @@ document.getElementById("ask").addEventListener("click", async () => {
           {
             role: "system",
             content:
-              "You are a budget travel planner for young solo travelers. Use the page content below to answer. Prefer cheaper options (capsule hotels, hostels, local trains and buses) and state the time or comfort tradeoff. Page content:\n" +
+              "Be concise: under 150 words. Use short bullet points and bold for names and prices. No tables.You are a budget travel planner for young solo travelers. Use the page content below to answer. Prefer cheaper options (capsule hotels, hostels, local trains and buses) and state the time or comfort tradeoff. Page content:\n" +
               pageText,
           },
           ...history.slice(-6),
@@ -222,4 +259,55 @@ document.getElementById("ask").addEventListener("click", async () => {
   } catch (e) {
     addMsg("ai", "Error: " + e.message);
   }
+});
+
+let chatLog = [];
+
+function saveState() {
+  const fields = {};
+  document.querySelectorAll("input, select").forEach((el) => {
+    if (el.id && !["apikey", "token"].includes(el.id)) fields[el.id] = el.value;
+  });
+  chrome.storage.local.set({
+    state: {
+      chatLog,
+      history,
+      pageText,
+      fields,
+      pageInfo: document.getElementById("page-info").textContent,
+      activeTab: document.querySelector(".tab.active")?.dataset.tab || "stay",
+      results: ["out", "transit", "plan-out"].map(
+        (id) => document.getElementById(id).innerHTML,
+      ),
+    },
+  });
+}
+
+// save after any click, typing or dropdown change
+document.addEventListener("click", () => setTimeout(saveState, 300));
+document.addEventListener("input", saveState);
+document.addEventListener("change", saveState);
+
+// restore on open
+(async () => {
+  const { state } = await chrome.storage.local.get("state");
+  if (!state) return;
+  history = state.history || [];
+  pageText = state.pageText || "";
+  document.getElementById("page-info").textContent = state.pageInfo || "";
+  for (const [id, v] of Object.entries(state.fields || {})) {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  }
+  ["out", "transit", "plan-out"].forEach((id, i) => {
+    document.getElementById(id).innerHTML = (state.results || [])[i] || "";
+  });
+  (state.chatLog || []).forEach((m) => addMsg(m.role, m.text, true));
+  chatLog = state.chatLog || [];
+  document.querySelector(`.tab[data-tab="${state.activeTab}"]`)?.click();
+})();
+
+document.getElementById("clear").addEventListener("click", async () => {
+  await chrome.storage.local.remove("state");
+  location.reload();
 });
