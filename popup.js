@@ -131,3 +131,11 @@ document.getElementById("plan").addEventListener("click", () => {
         : `<div class="price">No savings with this choice.</div>`
     }`;
 });
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab, .panel").forEach(el => el.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});

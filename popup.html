@@ -1,70 +1,70 @@
 <!DOCTYPE html>
 <html>
-
 <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="popup.css" />
 </head>
-
 <body>
-    <header>
-        <h1>Budget Trip Finder</h1>
-        <p>Cheaper stays and transit, minus the misery.</p>
-    </header>
+<header>
+    <h1>Budget Trip Finder</h1>
+    <p>Cheaper stays and transit, minus the misery.</p>
+</header>
 
-    <section>
-        <h2>Find a stay</h2>
-        <input id="dest" placeholder="Where to? e.g. Tokyo" />
-        <div class="row">
-            <input id="checkin" type="date" />
-            <input id="checkout" type="date" />
-        </div>
-        <div class="row">
-            <select id="type">
-                <option value="all">All types</option>
-                <option value="capsule">Capsule</option>
-                <option value="hostel">Hostel</option>
-                <option value="hotel">Hotel</option>
-            </select>
-            <button id="go">Search</button>
-        </div>
-        <div id="out"></div>
-    </section>
+<nav>
+    <button class="tab active" data-tab="stay">Stay</button>
+    <button class="tab" data-tab="transit">Transit</button>
+    <button class="tab" data-tab="plan">Plan</button>
+    <button class="tab" data-tab="settings">⚙</button>
+</nav>
 
-    <section>
-        <h2>Compare transit</h2>
-        <div class="row">
-            <select id="route">
-                <option value="Tokyo-Kyoto">Tokyo → Kyoto</option>
-                <option value="Tokyo-Osaka">Tokyo → Osaka</option>
-            </select>
-            <button id="compare">Compare</button>
-        </div>
-        <div id="transit"></div>
-    </section>
+<section class="panel active" id="tab-stay">
+    <input id="dest" placeholder="Where to? e.g. Tokyo" />
+    <div class="row">
+        <input id="checkin" type="date" />
+        <input id="checkout" type="date" />
+    </div>
+    <div class="row">
+        <select id="type">
+            <option value="all">All types</option>
+            <option value="capsule">Capsule</option>
+            <option value="hostel">Hostel</option>
+            <option value="hotel">Hotel</option>
+        </select>
+        <button id="go">Search</button>
+    </div>
+    <div id="out"></div>
+</section>
 
-    <section>
-        <h2>Plan my trip</h2>
-        <div class="row">
-            <input id="nights" type="number" min="1" value="3" />
-            <select id="staypref">
-                <option value="any">Any (cheapest)</option>
-                <option value="capsule">Capsule only</option>
-                <option value="hostel">Hostel only</option>
-                <option value="hotel">Hotel only</option>
-            </select>
-        </div>
-        <button id="plan" class="wide">Plan my trip</button>
-        <div id="plan-out"></div>
-    </section>
+<section class="panel" id="tab-transit">
+    <div class="row">
+        <select id="route">
+            <option value="Tokyo-Kyoto">Tokyo → Kyoto</option>
+            <option value="Tokyo-Osaka">Tokyo → Osaka</option>
+        </select>
+        <button id="compare">Compare</button>
+    </div>
+    <div id="transit"></div>
+</section>
 
-    <details>
-        <summary>Settings</summary>
-        <input id="token" placeholder="API token" />
-        <button id="save" class="wide secondary">Save token</button>
-    </details>
+<section class="panel" id="tab-plan">
+    <div class="row">
+        <input id="nights" type="number" min="1" value="3" />
+        <select id="staypref">
+            <option value="any">Any (cheapest)</option>
+            <option value="capsule">Capsule only</option>
+            <option value="hostel">Hostel only</option>
+            <option value="hotel">Hotel only</option>
+        </select>
+    </div>
+    <button id="plan" class="wide">Plan my trip</button>
+    <div id="plan-out"></div>
+</section>
 
-    <script src="popup.js"></script>
+<section class="panel" id="tab-settings">
+    <input id="token" placeholder="API token" />
+    <button id="save" class="wide">Save token</button>
+</section>
+
+<script src="popup.js"></script>
 </body>
-
 </html>

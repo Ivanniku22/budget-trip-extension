@@ -146,12 +146,21 @@ button.secondary:hover {
     margin-left: 4px;
 }
 
-summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--muted);
+nav {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px 0;
 }
+button.tab {
+  flex: 1;
+  margin: 0;
+  padding: 7px 0;
+  background: #e5e7eb;
+  color: var(--muted);
+  border-radius: 8px;
+}
+button.tab:hover { background: #d1d5db; }
+button.tab.active { background: var(--teal); color: #fff; }
 
-details[open] summary {
-    margin-bottom: 8px;
-}
+.panel { display: none; }
+.panel.active { display: block; }
