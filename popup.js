@@ -143,16 +143,37 @@ document.querySelectorAll(".tab").forEach((btn) => {
 
 let pageText = "";
 
+const LIMIT = 20000;
+
 document.getElementById("read").addEventListener("click", async () => {
   const info = document.getElementById("page-info");
+  info.textContent = "Reading full page... keep this popup open.";
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: () => document.body.innerText,
+      func: async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const startY = window.scrollY;
+        let lastH = 0;
+        for (let i = 0; i < 15; i++) {
+          window.scrollTo(0, document.body.scrollHeight);
+          await sleep(700);
+          const h = document.body.scrollHeight;
+          if (h === lastH) break;
+          lastH = h;
+        }
+        window.scrollTo(0, startY);
+        const root = document.querySelector("main") || document.body;
+        return root.innerText
+          .replace(/[ \t]+/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+      },
     });
-    pageText = result.slice(0, 8000);
-    info.textContent = `Read ${pageText.length} characters from ${new URL(tab.url).hostname}`;
+    const trimmed = result.length > LIMIT;
+    pageText = result.slice(0, LIMIT);
+    info.textContent = `Read ${pageText.length} characters from ${new URL(tab.url).hostname}${trimmed ? " (trimmed)" : ""}`;
     saveState();
   } catch (e) {
     info.textContent = "Can't read this page. Open a normal website tab first.";
@@ -310,4 +331,19 @@ document.addEventListener("change", saveState);
 document.getElementById("clear").addEventListener("click", async () => {
   await chrome.storage.local.remove("state");
   location.reload();
+});
+
+document.getElementById("clearchat").addEventListener("click", () => {
+  chatLog = [];
+  history = [];
+  document.getElementById("chat").innerHTML = "";
+  saveState();
+});
+
+
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.getElementById("question").value = chip.dataset.q;
+    document.getElementById("ask").click();
+  });
 });
