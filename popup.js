@@ -582,3 +582,91 @@ document.getElementById("saved-clear").addEventListener("click", () => {
 });
 
 document.getElementById("saved-nights").addEventListener("input", renderSaved);
+
+
+
+
+
+// ---------- Export ----------
+function download(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+// quotes every cell, and defuses spreadsheet formulas like =HYPERLINK(...)
+const csvCell = (v) => {
+  let s = String(v ?? "");
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+};
+
+function exportMsg(text) {
+  document.getElementById("export-msg").textContent = text;
+}
+
+document.getElementById("export-csv").addEventListener("click", () => {
+  if (!saved.length) return exportMsg("Nothing saved yet.");
+  const nights = Number(document.getElementById("saved-nights").value) || 1;
+
+  const rows = [["Name", "Type", "Price", "Currency", "Unit", "Nights", "Estimated total"]];
+  saved.forEach((s) => {
+    const total = s.unit === "night" ? s.price * nights : s.price;
+    rows.push([
+      s.name, s.type, s.price, s.currency, s.unit,
+      s.unit === "night" ? nights : "",
+      Math.round(total),
+    ]);
+  });
+
+  const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  // the \uFEFF makes Excel read accents and symbols correctly
+  download(`budget-trip-${today()}.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
+  exportMsg("CSV downloaded.");
+});
+
+document.getElementById("export-txt").addEventListener("click", () => {
+  if (!saved.length && !chatLog.length) return exportMsg("Nothing to export yet.");
+  const nights = Number(document.getElementById("saved-nights").value) || 1;
+  const lines = [`BUDGET TRIP PLAN (${today()})`, `Nights: ${nights}`, ""];
+
+  lines.push("SAVED OPTIONS");
+  if (!saved.length) lines.push("(none)");
+  saved.forEach((s, i) => {
+    const est = s.unit === "night" ? ` (about ${Math.round(s.price * nights)} for ${nights} nights)` : "";
+    lines.push(`${i + 1}. ${s.name} [${s.type}] - ${s.currency} ${s.price} per ${s.unit}${est}`);
+  });
+
+  const byCur = {};
+  saved.forEach((s) => {
+    const c = s.currency || "?";
+    byCur[c] ||= { stays: [], trips: 0 };
+    if (s.unit === "night") byCur[c].stays.push(s.price);
+    else byCur[c].trips += s.price;
+  });
+  const totals = Object.entries(byCur).map(([c, g]) => {
+    const stay = g.stays.length ? Math.min(...g.stays) * nights : 0;
+    return `${c} ${Math.round(stay + g.trips)} (cheapest saved stay x ${nights} nights + saved transit)`;
+  });
+  if (totals.length) lines.push("", "ESTIMATED TOTAL", ...totals);
+
+  if (chatLog.length) {
+    lines.push("", "CHAT NOTES");
+    chatLog.forEach((m) => {
+      const who = m.role === "user" ? "You" : "Assistant";
+      lines.push(`${who}: ${m.text.replace(/\*\*/g, "")}`, "");
+    });
+  }
+
+  lines.push("", "Prices come from page text read by an AI. Check them on the booking site before paying.");
+  download(`budget-trip-${today()}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
+  exportMsg("Plan downloaded.");
+});
