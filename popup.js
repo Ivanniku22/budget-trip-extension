@@ -143,7 +143,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
 
 let pageText = "";
 
-const LIMIT = 20000;
+const LIMIT = 9000;
 
 document.getElementById("read").addEventListener("click", async () => {
   const info = document.getElementById("page-info");
@@ -300,6 +300,7 @@ function saveState() {
       results: ["out", "transit", "plan-out"].map(
         (id) => document.getElementById(id).innerHTML,
       ),
+      options: lastOptions,
     },
   });
 }
@@ -325,6 +326,8 @@ document.addEventListener("change", saveState);
   });
   (state.chatLog || []).forEach((m) => addMsg(m.role, m.text, true));
   chatLog = state.chatLog || [];
+  lastOptions = state.options || [];
+  if (lastOptions.length) renderOptions(); 
   document.querySelector(`.tab[data-tab="${state.activeTab}"]`)?.click();
 })();
 
@@ -340,10 +343,180 @@ document.getElementById("clearchat").addEventListener("click", () => {
   saveState();
 });
 
-
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.getElementById("question").value = chip.dataset.q;
     document.getElementById("ask").click();
   });
 });
+
+let saved = [];
+let lastOptions = [];
+
+const esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+chrome.storage.local.get("saved").then(({ saved: s }) => {
+  saved = s || [];
+  renderSaved();
+});
+const persistSaved = () => chrome.storage.local.set({ saved });
+
+function renderOptions() {
+  const box = document.getElementById("options");
+  if (!lastOptions.length) {
+    box.textContent =
+      "No options found. Scroll, read the page again, and retry.";
+    return;
+  }
+  box.innerHTML = lastOptions
+    .map(
+      (o, i) => `
+    <div class="card">
+      <div class="name">${esc(o.name)} <span class="tag">${esc(o.type || "other")}</span></div>
+      <div class="price">${esc(o.currency)} ${esc(o.price)} / ${o.unit === "trip" ? "trip" : "night"}</div>
+      ${o.note ? `<div class="price">${esc(o.note)}</div>` : ""}
+      <button class="mini" data-save="${i}">☆ Save</button>
+    </div>`,
+    )
+    .join("");
+}
+
+function renderSaved() {
+  const list = document.getElementById("saved-list");
+  const totalEl = document.getElementById("saved-total");
+  const nights = Number(document.getElementById("saved-nights").value) || 1;
+
+  if (!saved.length) {
+    list.textContent = "Nothing saved yet. Use ☆ Save on the AI tab.";
+    totalEl.innerHTML = "";
+    return;
+  }
+  list.innerHTML = saved
+    .map(
+      (s, i) => `
+    <div class="card">
+      <div class="name">${esc(s.name)} <span class="tag">${esc(s.type || "other")}</span></div>
+      <div class="price">${esc(s.currency)} ${s.price} / ${s.unit}${
+        s.unit === "night"
+          ? ` · ≈ ${Math.round(s.price * nights)} for ${nights} nights`
+          : ""
+      }</div>
+      <button class="mini" data-remove="${i}">Remove</button>
+    </div>`,
+    )
+    .join("");
+
+  const byCur = {};
+  saved.forEach((s) => {
+    const c = s.currency || "?";
+    byCur[c] ||= { stays: [], trips: 0 };
+    if (s.unit === "night") byCur[c].stays.push(s.price);
+    else byCur[c].trips += s.price;
+  });
+  totalEl.innerHTML = Object.entries(byCur)
+    .map(([c, g]) => {
+      const stay = g.stays.length ? Math.min(...g.stays) * nights : 0;
+      return `<div class="save">${esc(c)} ${Math.round(stay + g.trips)}: cheapest saved stay × ${nights} nights + saved transit</div>`;
+    })
+    .join("");
+}
+
+document.getElementById("extract").addEventListener("click", async () => {
+  const box = document.getElementById("options");
+  const { apiKey } = await chrome.storage.local.get("apiKey");
+  if (!apiKey) {
+    box.textContent = "Add your API key in Settings (⚙) first.";
+    return;
+  }
+  if (!pageText) {
+    box.textContent = "Click 'Read this page' first.";
+    return;
+  }
+
+  box.textContent = "Extracting...";
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + apiKey,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1000,
+        temperature: 0,
+        reasoning_effort: "low",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'You extract travel options from web page text. Reply with ONLY valid JSON, no markdown, in this exact shape: {"options":[{"name":string,"type":"capsule"|"hostel"|"hotel"|"transit"|"other","price":number,"unit":"night"|"trip","currency":string,"note":string}]}. Rules: include only options actually shown in the page text; never invent prices; price is a plain number without symbols; currency is the symbol or code shown on the page; note is under 12 words (rating, perk or catch); max 10 options, cheapest first. Page content:\n' +
+              pageText,
+          },
+          { role: "user", content: "Extract the options." },
+        ],
+      }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+   const choice = data.choices[0];
+   const content = choice.message.content || "";
+   console.log("finish:", choice.finish_reason, "content:", content);
+   const match = content.match(/\{[\s\S]*\}/);
+   if (!match) {
+     throw new Error(
+       choice.finish_reason === "length"
+         ? "Ran out of tokens while thinking. Click Extract again."
+         : "The AI didn't return JSON. Try again.",
+     );
+   }
+    lastOptions = (JSON.parse(match[0]).options || []).filter(
+      (o) => o && o.name && Number(o.price) > 0,
+    );
+    renderOptions();
+    saveState();
+  } catch (e) {
+    box.textContent = "Error: " + e.message;
+  }
+});
+
+document.getElementById("options").addEventListener("click", (e) => {
+  const i = e.target.dataset.save;
+  if (i === undefined) return;
+  const o = lastOptions[i];
+  const price = Number(o.price);
+  if (!saved.some((s) => s.name === o.name && s.price === price)) {
+    saved.push({
+      name: o.name,
+      type: o.type,
+      price,
+      unit: o.unit === "trip" ? "trip" : "night",
+      currency: o.currency || "",
+    });
+    persistSaved();
+    renderSaved();
+  }
+  e.target.textContent = "✓ Saved";
+});
+
+document.getElementById("saved-list").addEventListener("click", (e) => {
+  const i = e.target.dataset.remove;
+  if (i === undefined) return;
+  saved.splice(Number(i), 1);
+  persistSaved();
+  renderSaved();
+});
+
+document.getElementById("saved-clear").addEventListener("click", () => {
+  saved = [];
+  persistSaved();
+  renderSaved();
+});
+
+document.getElementById("saved-nights").addEventListener("input", renderSaved);

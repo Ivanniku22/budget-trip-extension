@@ -1,99 +1,128 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-
-<head>
+  <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="popup.css" />
-</head>
+  </head>
 
-<body>
+  <body>
     <header>
-        <h1>Budget Trip Finder</h1>
-        <p>Cheaper stays and transit, minus the misery.</p>
+      <h1>Budget Trip Finder</h1>
+      <p>Cheaper stays and transit, minus the misery.</p>
     </header>
 
     <nav>
-        <button class="tab active" data-tab="stay">Stay</button>
-        <button class="tab" data-tab="transit">Transit</button>
-        <button class="tab" data-tab="plan">Plan</button>
-        <button class="tab" data-tab="ai">AI</button>
-        <button class="tab" data-tab="saved">Saved</button>
-        <button class="tab" data-tab="settings">⚙</button>
+      <button class="tab active" data-tab="stay">Stay</button>
+      <button class="tab" data-tab="transit">Transit</button>
+      <button class="tab" data-tab="plan">Plan</button>
+      <button class="tab" data-tab="ai">AI</button>
+      <button class="tab" data-tab="saved">Saved</button>
+      <button class="tab" data-tab="settings">⚙</button>
     </nav>
 
     <section class="panel active" id="tab-stay">
-        <input id="dest" placeholder="Where to? e.g. Tokyo" />
-        <div class="row">
-            <input id="checkin" type="date" />
-            <input id="checkout" type="date" />
-        </div>
-        <div class="row">
-            <select id="type">
-                <option value="all">All types</option>
-                <option value="capsule">Capsule</option>
-                <option value="hostel">Hostel</option>
-                <option value="hotel">Hotel</option>
-            </select>
-            <button id="go">Search</button>
-        </div>
-        <div id="out"></div>
+      <input id="dest" placeholder="Where to? e.g. Tokyo" />
+      <div class="row">
+        <input id="checkin" type="date" />
+        <input id="checkout" type="date" />
+      </div>
+      <div class="row">
+        <select id="type">
+          <option value="all">All types</option>
+          <option value="capsule">Capsule</option>
+          <option value="hostel">Hostel</option>
+          <option value="hotel">Hotel</option>
+        </select>
+        <button id="go">Search</button>
+      </div>
+      <div id="out"></div>
     </section>
 
     <section class="panel" id="tab-transit">
-        <div class="row">
-            <select id="route">
-                <option value="Tokyo-Kyoto">Tokyo → Kyoto</option>
-                <option value="Tokyo-Osaka">Tokyo → Osaka</option>
-            </select>
-            <button id="compare">Compare</button>
-        </div>
-        <div id="transit"></div>
+      <div class="row">
+        <select id="route">
+          <option value="Tokyo-Kyoto">Tokyo → Kyoto</option>
+          <option value="Tokyo-Osaka">Tokyo → Osaka</option>
+        </select>
+        <button id="compare">Compare</button>
+      </div>
+      <div id="transit"></div>
     </section>
 
     <section class="panel" id="tab-plan">
-        <div class="row">
-            <input id="nights" type="number" min="1" value="3" />
-            <select id="staypref">
-                <option value="any">Any (cheapest)</option>
-                <option value="capsule">Capsule only</option>
-                <option value="hostel">Hostel only</option>
-                <option value="hotel">Hotel only</option>
-            </select>
-        </div>
-        <button id="plan" class="wide">Plan my trip</button>
-        <div id="plan-out"></div>
+      <div class="row">
+        <input id="nights" type="number" min="1" value="3" />
+        <select id="staypref">
+          <option value="any">Any (cheapest)</option>
+          <option value="capsule">Capsule only</option>
+          <option value="hostel">Hostel only</option>
+          <option value="hotel">Hotel only</option>
+        </select>
+      </div>
+      <button id="plan" class="wide">Plan my trip</button>
+      <div id="plan-out"></div>
     </section>
 
     <section class="panel" id="tab-ai">
-        <button id="read" class="wide">Read this page</button>
-        <div id="page-info" class="price"></div>
-        <div id="chips">
-            <button class="chip"
-                data-q="List the 3 cheapest options on this page with price and the catch for each.">Cheapest 3</button>
-            <button class="chip"
-                data-q="Which options here are capsule hotels or hostels? Compare price and comfort.">Capsule /
-                hostel</button>
-            <button class="chip" data-q="Which option is the best value for a solo traveler, and why?">Best
-                value</button>
-            <button class="chip" data-q="What perks are included (breakfast, wifi, free cancellation)?">Perks</button>
-            <button class="chip" data-q="When is the best time to book here, and any tips to save money?">When to
-                book</button>
-        </div>
-        <div id="chat"></div>
-        <input id="question" placeholder="Ask about this page..." />
-        <button id="ask" class="wide">Ask</button>
-        <button id="clearchat" class="wide secondary">Clear chat</button>
+      <button id="read" class="wide">Read this page</button>
+      <div id="page-info" class="price"></div>
+      <button id="extract" class="wide">Extract options as cards</button>
+      <div id="options"></div>
+      <div id="chips">
+        <button
+          class="chip"
+          data-q="List the 3 cheapest options on this page with price and the catch for each."
+        >
+          Cheapest 3
+        </button>
+        <button
+          class="chip"
+          data-q="Which options here are capsule hotels or hostels? Compare price and comfort."
+        >
+          Capsule / hostel
+        </button>
+        <button
+          class="chip"
+          data-q="Which option is the best value for a solo traveler, and why?"
+        >
+          Best value
+        </button>
+        <button
+          class="chip"
+          data-q="What perks are included (breakfast, wifi, free cancellation)?"
+        >
+          Perks
+        </button>
+        <button
+          class="chip"
+          data-q="When is the best time to book here, and any tips to save money?"
+        >
+          When to book
+        </button>
+      </div>
+      <div id="chat"></div>
+      <input id="question" placeholder="Ask about this page..." />
+      <button id="ask" class="wide">Ask</button>
+      <button id="clearchat" class="wide secondary">Clear chat</button>
+    </section>
+
+    <section class="panel" id="tab-saved">
+      <div class="row">
+        <input id="saved-nights" type="number" min="1" value="3" />
+        <button id="saved-clear" class="secondary">Clear list</button>
+      </div>
+      <div id="saved-list"></div>
+      <div id="saved-total"></div>
     </section>
 
     <section class="panel" id="tab-settings">
-        <input id="token" placeholder="API token" />
-        <button id="save" class="wide">Save token</button>
-        <input id="apikey" placeholder="Groq API key (gsk_...)" />
-        <button id="savekey" class="wide">Save key</button>
-        <button id="clear" class="wide secondary">Clear saved data</button>
+      <input id="token" placeholder="API token" />
+      <button id="save" class="wide">Save token</button>
+      <input id="apikey" placeholder="Groq API key (gsk_...)" />
+      <button id="savekey" class="wide">Save key</button>
+      <button id="clear" class="wide secondary">Clear saved data</button>
     </section>
 
     <script src="popup.js"></script>
-</body>
-
+  </body>
 </html>

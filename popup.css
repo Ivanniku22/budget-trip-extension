@@ -183,3 +183,15 @@ button.chip {
   border-radius: 999px;
 }
 button.chip:hover { background: #99f6e4; }
+
+
+button.tab { font-size: 12px; }
+#options { max-height: 220px; overflow-y: auto; margin-bottom: 6px; }
+button.mini {
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  font-size: 12px;
+  background: #e5e7eb;
+  color: var(--text);
+}
+button.mini:hover { background: #ccfbf1; }
